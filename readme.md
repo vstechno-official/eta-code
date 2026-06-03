@@ -1,30 +1,36 @@
+# eta web
 
-# Σ SINGULARITY // v2.0
-## Instant Base64 Deployment Engine
-<img width="928" height="467" alt="{E9079C41-546E-489D-9E9A-EF8585ABC7AA}" src="https://github.com/user-attachments/assets/5a50f3e8-766d-4c44-83a3-e0fc04159800" />
+A web editor I built to amuse myself. Write HTML, CSS and JavaScript, see it live, and publish it with a datalink(for nontechnical-free,unlimited,forever) link, all from the browser.
+* Caution: your browser's local storage and efficiency may get f*cked up and u might be addicted to the design(if not sh*tt off)
 
-### ◈ QUICK START
-+ CODE: Write integrated HTML/CSS/JS.
+## What it does
+- try it. spoilers are eagles at 103 F.
 
-+ SYNC: View real-time output in LIVE_OUTPUT.
+## File structure
 
-+ DEPLOY: Click DEPLOY TO URL to copy a portable Data-URL to your clipboard.
+```
+eta-web/
+  index.html   markup and templates
+  style.css    all styles, homepage and editor
+  app.js       all logic, Monaco setup, localStorage, project management
+```
 
-### ◈ STACK
-+ Editor: Monaco (VS Code Engine)
+## Stack
 
-+ Fonts: Victor Mono & Share Tech
+- Monaco Editor (VS Code engine)
+- Fonts: Sunflower Highway Sign Caps for titles, Tecnico for UI, JetBrains Mono for code
+- Vanilla JS, HTML, CSS, no frameworks, no build step, just open and go
+- localStorage for project persistence
 
-+ Output: Base64 over srcdoc
+## Things I want to add next
 
-### ◈ CONTROLS
-+ ◑: Toggle Theme
+- Actual cloud sync so projects survive across different browsers(BUT IT WILL BE FUCKING COSTLY AND MAYBE PAID! thinking of possibilities of gdrive/onedrive/dropbox...)
+- Collaborative editing
+- Better mobile keyboard handling inside Monaco
+- Markdown preview for .md files
 
-+ DEPLOY: Package & Copy
-
-+ STATUS: READY
-
-#### Future Advancements
-+ multiple file support and linking
-+ mobile responsiveness
-+ Ctrl+S for saving & Ctrl+K for encoding the webpage to the url
+***
+#levelsabkeniklenge #kuchtohapnahai #yehrishtakyakahlata hai
+just joking guys
+***
+Made by @VedantVSalaskar 

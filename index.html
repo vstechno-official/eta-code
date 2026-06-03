@@ -1,37 +1,216 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-page="home">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SINGULARITY // PRE-ULTIMATE</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/editor/editor.main.min.css">
-    <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>eta web</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.cdnfonts.com/css/sunflower-highway-sign-caps">
+<link rel="stylesheet" href="https://fonts.cdnfonts.com/css/tecnico">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/loader.min.js"></script>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <nav class="glass-nav">
-        <div class="brand">Σ SINGULARITY <span class="version">HTML,CSS,JS editor</span></div>
-        <div class="controls">
-            <button class="launch-btn" onclick="deployToSingularity()">DEPLOY TO URL</button>
-            <button class="icon-btn" onclick="toggleTheme()">◑</button>
+
+<div id="home-page" class="page active">
+  <nav class="home-nav">
+    <div class="home-nav-brand">eta web</div>
+    <div class="home-nav-actions">
+      <button class="btn btn-ghost btn-sm" onclick="openProfileModal()">Profile</button>
+      <button class="btn btn-outline btn-sm" onclick="triggerImport()">Import</button>
+      <button class="btn btn-primary btn-sm" onclick="createNewProject()">New Project</button>
+    </div>
+  </nav>
+
+  <div class="hero">
+    <h1 class="hero-title">eta web</h1>
+    <p class="hero-sub">A place to build things. Write HTML, CSS and JavaScript, see it live, and share it anywhere with a real published link.</p>
+    <div class="hero-actions">
+      <button class="btn btn-hero-primary" onclick="createNewProject()">Start building</button>
+      <button class="btn btn-hero-outline" onclick="scrollToProjects()">My projects</button>
+    </div>
+  </div>
+
+  <main class="home-main" id="home-main">
+    <div id="profile-card" class="profile-card hidden">
+      <div class="profile-info">
+        <div class="profile-name" id="profile-display-name"></div>
+        <div class="profile-email" id="profile-display-email"></div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="openProfileModal()">Edit</button>
+    </div>
+
+    <div id="projects-section">
+      <div class="section-header">
+        <span class="section-title" id="projects-anchor">Projects</span>
+        <div style="display:flex; gap: var(--space-2); flex-wrap: wrap;">
+          <button class="btn btn-ghost btn-sm" onclick="triggerImport()">Import .etaweb</button>
         </div>
-    </nav>
+      </div>
+      <div class="projects-grid" id="projects-grid"></div>
+    </div>
+  </main>
 
-    <main class="workspace">
-        <section class="editor-pane">
-            <div id="monaco-container"></div>
-        </section>
-        <section class="preview-pane">
-            <div class="preview-header">LIVE_OUTPUT</div>
-            <iframe id="render-frame"></iframe>
-        </section>
-    </main>
+  <footer class="home-footer">
+    <span>Built by <strong id="footer-name">you</strong>. Made with eta web.</span>
+    <span class="home-footer-note">A Vedant creation.</span>
+  </footer>
+</div>
 
-    <footer class="system-stats">
-        <div id="status">SYSTEM: READY</div>
-        <div id="url-preview">URL: IDLE</div>
-    </footer>
+<div id="editor-page" class="page editor-page">
+  <nav class="editor-nav">
+    <span class="editor-brand" onclick="goHome()" title="Back to projects">eta web</span>
+    <div class="editor-nav-center">
+      <input class="project-title-input" id="project-title-input" value="Untitled" maxlength="60" spellcheck="false" onchange="updateProjectTitle(this.value)">
+    </div>
+    <div class="editor-nav-right">
+      <button class="editor-btn editor-btn-ghost toggle-layout-btn" onclick="toggleLayout()">Split</button>
+      <button class="editor-btn editor-btn-ghost" onclick="openPasswordModal()">Lock</button>
+      <button class="editor-btn editor-btn-outline" onclick="saveProject()">Save</button>
+      <button class="editor-btn editor-btn-primary" onclick="publishProject()">Publish</button>
+    </div>
+  </nav>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/loader.min.js"></script>
-    <script src="script.js"></script>
+  <div class="file-tabs-bar" id="file-tabs-bar">
+    <button class="add-file-btn" onclick="addNewFile()" title="New file">+</button>
+  </div>
+
+  <div class="editor-workspace split-horizontal" id="editor-workspace">
+    <div class="editor-pane">
+      <div id="monaco-container"></div>
+    </div>
+    <div class="preview-pane">
+      <div class="preview-header">
+        <span class="preview-label">Live Preview</span>
+        <span class="preview-url-badge" id="preview-url-badge">Not published</span>
+      </div>
+      <iframe id="render-frame" sandbox="allow-scripts allow-forms allow-modals allow-same-origin" title="Live preview"></iframe>
+    </div>
+  </div>
+
+  <div class="editor-statusbar">
+    <span class="statusbar-text" id="status-text">Ready</span>
+    <div class="statusbar-right">
+      <span class="statusbar-text" id="cursor-pos">Ln 1, Col 1</span>
+      <span class="statusbar-text" id="status-lang">html</span>
+    </div>
+  </div>
+</div>
+
+<div id="modal-project" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-title" id="modal-project-title">New Project</div>
+    <div class="form-group">
+      <label class="form-label">Project name</label>
+      <input class="form-input" id="new-project-name" placeholder="My awesome site" maxlength="60">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Tags</label>
+      <div class="tag-select-row" id="tag-options">
+        <button class="tag-option" onclick="toggleTag(this)">html</button>
+        <button class="tag-option" onclick="toggleTag(this)">css</button>
+        <button class="tag-option" onclick="toggleTag(this)">javascript</button>
+        <button class="tag-option" onclick="toggleTag(this)">game</button>
+        <button class="tag-option" onclick="toggleTag(this)">tool</button>
+        <button class="tag-option" onclick="toggleTag(this)">landing page</button>
+        <button class="tag-option" onclick="toggleTag(this)">experiment</button>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-project')">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmCreateProject()">Create</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-profile" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-title">Your Profile</div>
+    <p class="modal-desc">Your name and email will appear at the bottom of every project you publish.</p>
+    <div class="form-group">
+      <label class="form-label">Name</label>
+      <input class="form-input" id="profile-name-input" placeholder="Vedant" maxlength="60">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Email</label>
+      <input class="form-input" id="profile-email-input" placeholder="you@email.com" type="email">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-profile')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveProfile()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-password" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-title">Project Lock</div>
+    <p class="modal-desc">Set a password to protect this project from being edited on other devices. Leave blank to remove the lock.</p>
+    <div class="form-group">
+      <label class="form-label">View password (optional)</label>
+      <input class="form-input" id="pw-view" type="password" placeholder="Viewers need this to see the site">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Edit password</label>
+      <input class="form-input" id="pw-edit" type="password" placeholder="Required to open the editor">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-password')">Cancel</button>
+      <button class="btn btn-primary" onclick="savePasswords()">Apply</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-enter-pw" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-title" id="enter-pw-title">Enter Password</div>
+    <p class="modal-desc" id="enter-pw-desc"></p>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input class="form-input" id="enter-pw-input" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')confirmEnterPw()">
+    </div>
+    <div id="enter-pw-error" class="form-error hidden">Wrong password. Try again.</div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-enter-pw')">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmEnterPw()">Unlock</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-rename-file" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-title">Rename File</div>
+    <div class="form-group">
+      <label class="form-label">New filename</label>
+      <input class="form-input" id="rename-file-input" placeholder="index.html" onkeydown="if(event.key==='Enter')confirmRenameFile()">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-rename-file')">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmRenameFile()">Rename</button>
+    </div>
+  </div>
+</div>
+
+<div id="published-overlay" class="published-overlay hidden">
+  <div class="published-card">
+    <div class="published-title">Published</div>
+    <p class="published-note">Your project is live. Share this link with anyone.</p>
+    <div class="published-url-box">
+      <span class="published-url-text" id="published-url-text"></span>
+      <button class="editor-btn editor-btn-outline" onclick="copyPublishedUrl()">Copy</button>
+    </div>
+    <p class="published-note small">This is a data URL. It encodes your entire project and works offline. Share it like a link.</p>
+    <div class="published-actions">
+      <button class="editor-btn editor-btn-primary" onclick="openPublishedUrl()">Open in new tab</button>
+      <button class="editor-btn editor-btn-outline" onclick="closePublished()">Close</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="import-input" accept=".etaweb,.json" style="display:none;" onchange="handleImport(event)">
+
+<script src="app.js"></script>
 </body>
 </html>
