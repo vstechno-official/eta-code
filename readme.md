@@ -13,4 +13,5 @@ A web editor I built to amuse myself. Write HTML, CSS and JavaScript, see it liv
 - Better mobile keyboard handling inside Monaco
 - Markdown preview for .md files
 
-Made by @VedantVSalaskar 
+##### Signing off,
+#### Vedant
