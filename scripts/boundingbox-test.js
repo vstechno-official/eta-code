@@ -12,7 +12,7 @@ const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'http://localhost
 const w = dom.window;
 
 const EXPORTS = {
-    'js/ast-parser.js': 'ASTNode,VirtualDOM,VOID_TAGS,TEXT_TAGS',
+    'js/ast-parser.js': 'ASTNode,VirtualDOM,VOID_TAGS,TEXT_TAGS,CONTAINER_TAGS',
     'js/canvas.js': 'Canvas,BoundingBox,makeNode',
     'js/editor.js': 'Editor',
     'js/app.js': 'App,History,Inspector,Layers,Toast,Modal'
@@ -71,7 +71,7 @@ w.eval('window.__findIdByText = (text) => (function find(n){ if(n.text === text)
     rectMap[h1a] = [200, 12, 390, 60];
     w.eval(`Canvas.afterFlex("${boxId}")`);
     check('side-by-side drop -> flex-direction: row', w.eval(`App.vdom.findNode("${boxId}").styles['flex-direction']`) === 'row');
-    check('row direction in generated code', w.document.getElementById('code-input').value.includes('flex-direction: row;'));
+    check('row direction in generated code', w.document.getElementById('code-input-html').value.includes('flex-direction: row;'));
 
     /* ---- SCENARIO 1b: drop LEFT of the sibling's center -> insert BEFORE ---- */
     w.eval(`Canvas.handleDropNew('h2', 30, 30)`);
@@ -89,7 +89,7 @@ w.eval('window.__findIdByText = (text) => (function find(n){ if(n.text === text)
     rectMap[h1b] = [12, 80, 180, 130];
     w.eval(`Canvas.afterFlex("${boxId}")`);
     check('stacked drop -> flex-direction: column', w.eval(`App.vdom.findNode("${boxId}").styles['flex-direction']`) === 'column');
-    check('column direction in generated code', w.document.getElementById('code-input').value.includes('flex-direction: column;'));
+    check('column direction in generated code', w.document.getElementById('code-input-html').value.includes('flex-direction: column;'));
 
     /* ---- SCENARIO 3: drop into empty root area appends to root; root stays column ---- */
     w.eval(`App.vdom.root.styles = {}; App.vdom.notify("t")`);
@@ -122,6 +122,20 @@ w.eval('window.__findIdByText = (text) => (function find(n){ if(n.text === text)
     rectMap[innerId] = [0, 0, 100, 100];
     w.eval(`Canvas.handleDropMove("${boxId}", 50, 50)`);
     check('drop on own subtree lands at root, not inside', w.eval(`App.vdom.root.children.some(c => c.id === "${w.eval('window.__findIdByText("kid")') && 'x'}")`) === false || w.eval(`App.vdom.findNode("${boxId}").children.some(c => c.id === "${innerId}")`) === false);
+
+    /* ---- SCENARIO 6: dropping into an empty container inserts inside it ---- */
+    w.eval(`
+        App.vdom.root = new ASTNode('body', 'eta-root');
+        const emptySec = new ASTNode('section');
+        App.vdom.root.children.push(emptySec);
+        App.vdom.notify('test');
+        window.__emptySecId = emptySec.id;
+    `);
+    const emptySecId = w.eval('window.__emptySecId');
+    rectMap['eta-root'] = [0, 0, 800, 600];
+    rectMap[emptySecId] = [20, 20, 420, 220];
+    w.eval(`Canvas.handleDropNew('p', 120, 100)`);
+    check('drop into empty container nests inside it', w.eval(`App.vdom.findNode("${emptySecId}").children.length === 1 && App.vdom.findNode("${emptySecId}").children[0].tag === "p"`));
 
     console.log('\n' + passed + ' passed, ' + failed + ' failed');
     process.exit(failed ? 1 : 0);
