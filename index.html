@@ -1,216 +1,150 @@
 <!DOCTYPE html>
-<html lang="en" data-page="home">
+<html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>eta web</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.cdnfonts.com/css/sunflower-highway-sign-caps">
-<link rel="stylesheet" href="https://fonts.cdnfonts.com/css/tecnico">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/loader.min.js"></script>
-<link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <meta name="description" content="EtaWeb v2 — a zero-server visual web editor with two-way binding. Drag on a canvas, get semantic Flexbox HTML. Share entire sites as a single link.">
+    <meta property="og:title" content="EtaWeb v2 — The Deterministic Visual Compiler">
+    <meta property="og:description" content="Design visually. Ship clean code. Zero server, two-way binding, one JSON tree.">
+    <meta property="og:type" content="website">
+    <title>EtaWeb — Figma-like visual editor that ships clean HTML/CSS</title>
+
+    <link rel="stylesheet" href="css/landing.css">
+    <link href="https://fonts.cdnfonts.com/css/crystal" rel="stylesheet">
+    <link href="https://fonts.cdnfonts.com/css/victor-mono" rel="stylesheet">
 </head>
 <body>
-
-<div id="home-page" class="page active">
-  <nav class="home-nav">
-    <div class="home-nav-brand">eta web</div>
-    <div class="home-nav-actions">
-      <button class="btn btn-ghost btn-sm" onclick="openProfileModal()">Profile</button>
-      <button class="btn btn-outline btn-sm" onclick="triggerImport()">Import</button>
-      <button class="btn btn-primary btn-sm" onclick="createNewProject()">New Project</button>
-    </div>
-  </nav>
-
-  <div class="hero">
-    <h1 class="hero-title">eta web</h1>
-    <p class="hero-sub">A place to build things. Write HTML, CSS and JavaScript, see it live, and share it anywhere with a real published link.</p>
-    <div class="hero-actions">
-      <button class="btn btn-hero-primary" onclick="createNewProject()">Start building</button>
-      <button class="btn btn-hero-outline" onclick="scrollToProjects()">My projects</button>
-    </div>
-  </div>
-
-  <main class="home-main" id="home-main">
-    <div id="profile-card" class="profile-card hidden">
-      <div class="profile-info">
-        <div class="profile-name" id="profile-display-name"></div>
-        <div class="profile-email" id="profile-display-email"></div>
-      </div>
-      <button class="btn btn-ghost btn-sm" onclick="openProfileModal()">Edit</button>
-    </div>
-
-    <div id="projects-section">
-      <div class="section-header">
-        <span class="section-title" id="projects-anchor">Projects</span>
-        <div style="display:flex; gap: var(--space-2); flex-wrap: wrap;">
-          <button class="btn btn-ghost btn-sm" onclick="triggerImport()">Import .etaweb</button>
+    <header class="nav">
+        <div class="nav-inner">
+            <a class="logo" href="index.html">
+                <span>EtaWeb</span>
+            </a>
+            <nav class="nav-links">
+                <a href="#features">Features</a>
+                <a href="#how">How it works</a>
+                <a href="https://github.com/vstechno-official/eta-code" target="_blank" rel="noopener">GitHub</a>
+            </nav>
+            <a href="editor.html" class="btn-primary">Open Editor</a>
         </div>
-      </div>
-      <div class="projects-grid" id="projects-grid"></div>
-    </div>
-  </main>
+    </header>
 
-  <footer class="home-footer">
-    <span>Built by <strong id="footer-name">you</strong>. Made with eta web.</span>
-    <span class="home-footer-note">A Vedant creation.</span>
-  </footer>
-</div>
+    <main>
+        <!-- ============ hero ============ -->
+        <section class="hero">
 
-<div id="editor-page" class="page editor-page">
-  <nav class="editor-nav">
-    <span class="editor-brand" onclick="goHome()" title="Back to projects">eta web</span>
-    <div class="editor-nav-center">
-      <input class="project-title-input" id="project-title-input" value="Untitled" maxlength="60" spellcheck="false" onchange="updateProjectTitle(this.value)">
-    </div>
-    <div class="editor-nav-right">
-      <button class="editor-btn editor-btn-ghost toggle-layout-btn" onclick="toggleLayout()">Split</button>
-      <button class="editor-btn editor-btn-ghost" onclick="openPasswordModal()">Lock</button>
-      <button class="editor-btn editor-btn-outline" onclick="saveProject()">Save</button>
-      <button class="editor-btn editor-btn-primary" onclick="publishProject()">Publish</button>
-    </div>
-  </nav>
+            <h1>Design <span class="grad">visually</span>.<br>Ship clean code.</h1>
+            <p class="subtitle">
+                A visual web editor with a custom Virtual AST at its core. Drag components onto a canvas
+                and the algorithm writes <strong>semantic Flexbox HTML</strong> — never absolute-positioned chaos.
+                Edit the code and the canvas listens back.
+            </p>
+            <div class="cta-row">
+                <a href="editor.html" class="btn-primary btn-lg">Launch Editor →</a>
+                <a href="https://github.com/vstechno-official/eta-code" class="btn-ghost btn-lg" target="_blank" rel="noopener">View Source</a>
+            </div>
+            <p class="microcopy">No install. No build step. No server. Open a link and build.</p>
 
-  <div class="file-tabs-bar" id="file-tabs-bar">
-    <button class="add-file-btn" onclick="addNewFile()" title="New file">+</button>
-  </div>
+            <!-- demo window -->
+            <div class="demo-window">
+                <div class="demo-bar">
+                    <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+                    <span class="demo-bar-title">EtaWeb — canvas ⇄ code</span>
+                </div>
+                <img src="assets/demo-sync.gif" alt="EtaWeb v2 demo: dragging a component on the canvas syncs into the code editor in real time" class="demo-gif" width="720" height="420" loading="lazy">
+                <p class="demo-caption">Dragging on the canvas compiles into the code editor in real time. The code changes flow back into the canvas too.</p>
+            </div>
 
-  <div class="editor-workspace split-horizontal" id="editor-workspace">
-    <div class="editor-pane">
-      <div id="monaco-container"></div>
-    </div>
-    <div class="preview-pane">
-      <div class="preview-header">
-        <span class="preview-label">Live Preview</span>
-        <span class="preview-url-badge" id="preview-url-badge">Not published</span>
-      </div>
-      <iframe id="render-frame" sandbox="allow-scripts allow-forms allow-modals allow-same-origin" title="Live preview"></iframe>
-    </div>
-  </div>
+            <div class="stats-row">
+                <div class="stat"><strong>ONE</strong><span>AST owns the state</span></div>
+                <div class="stat"><strong>TWO</strong><span>DESIGN / CODE toggle</span></div>
+                <div class="stat"><strong>ZERO</strong><span>servers or accounts</span></div>
+            </div>
+        </section>
 
-  <div class="editor-statusbar">
-    <span class="statusbar-text" id="status-text">Ready</span>
-    <div class="statusbar-right">
-      <span class="statusbar-text" id="cursor-pos">Ln 1, Col 1</span>
-      <span class="statusbar-text" id="status-lang">html</span>
-    </div>
-  </div>
-</div>
+        <!-- ============ features ============ -->
+        <section class="features" id="features">
+            <h2>Small engine. <span class="grad">Real architecture.</span></h2>
+            <p class="section-sub">Everything below is hand-rolled Vanilla JS. No React, no Webpack, no framework tax.</p>
+            <div class="feature-grid">
+                <div class="feature">
+                    <div class="feature-icon">⌘</div>
+                    <h3>Virtual AST</h3>
+                    <p>A single JSON tree is the source of truth. The canvas and the text editor are both just views that subscribe to it — neither one owns the state.</p>
+                </div>
+                <div class="feature">
+                    <div class="feature-icon">⊞</div>
+                    <h3>Deterministic Flexbox</h3>
+                    <p>The bounding-box algorithm reads your drop point and infers spatial relationships: side-by-side becomes a <code>row</code>, stacked becomes a <code>column</code>. Coordinates are never saved.</p>
+                </div>
+                <div class="feature">
+                    <div class="feature-icon">⇄</div>
+                    <h3>Two-way binding</h3>
+                    <p>Canvas → code compiles the AST. Code → canvas parses your edits back after a 300&nbsp;ms debounce, with mutation flags so the loop never bites its own tail.</p>
+                </div>
+                <div class="feature">
+                    <div class="feature-icon">🔗</div>
+                    <h3>Share by link</h3>
+                    <p>The whole project compresses into a Base64 data-URL. Send a hyperlink; the recipient opens a fully-built page. No database, no accounts, forever free.</p>
+                </div>
+                <div class="feature">
+                    <div class="feature-icon">⚙</div>
+                    <h3>Inspector &amp; layers</h3>
+                    <p>Select any node to edit its text, attributes and CSS — layout, spacing, paint, plus raw custom properties. Reorder everything from the layers tree.</p>
+                </div>
+                <div class="feature">
+                    <div class="feature-icon">⏱</div>
+                    <h3>Undo &amp; autosave</h3>
+                    <p>100-step undo history (Ctrl+Z), and your session autosaves to localStorage. Close the tab at 2am, come back to exactly where you left off.</p>
+                </div>
+            </div>
+        </section>
 
-<div id="modal-project" class="modal-overlay hidden">
-  <div class="modal">
-    <div class="modal-title" id="modal-project-title">New Project</div>
-    <div class="form-group">
-      <label class="form-label">Project name</label>
-      <input class="form-input" id="new-project-name" placeholder="My awesome site" maxlength="60">
-    </div>
-    <div class="form-group">
-      <label class="form-label">Tags</label>
-      <div class="tag-select-row" id="tag-options">
-        <button class="tag-option" onclick="toggleTag(this)">html</button>
-        <button class="tag-option" onclick="toggleTag(this)">css</button>
-        <button class="tag-option" onclick="toggleTag(this)">javascript</button>
-        <button class="tag-option" onclick="toggleTag(this)">game</button>
-        <button class="tag-option" onclick="toggleTag(this)">tool</button>
-        <button class="tag-option" onclick="toggleTag(this)">landing page</button>
-        <button class="tag-option" onclick="toggleTag(this)">experiment</button>
-      </div>
-    </div>
-    <div class="modal-actions">
-      <button class="btn btn-ghost" onclick="closeModal('modal-project')">Cancel</button>
-      <button class="btn btn-primary" onclick="confirmCreateProject()">Create</button>
-    </div>
-  </div>
-</div>
+        <!-- ============ how it works ============ -->
+        <section class="how" id="how">
+            <h2>How the <span class="grad">compiler</span> thinks</h2>
+            <div class="steps">
+                <div class="step">
+                    <span class="step-num">01</span>
+                    <h3>You drop</h3>
+                    <p>Drag a component from the palette onto the canvas. The engine hit-tests every node's bounding box and finds the deepest container under your cursor.</p>
+                </div>
+                <div class="step">
+                    <span class="step-num">02</span>
+                    <h3>It infers</h3>
+                    <p>Your X/Y coordinates are thrown away. Instead, sibling geometry is measured: overlapping vertical ranges mean a <code>flex row</code>, stacked ranges mean a <code>flex column</code>.</p>
+                </div>
+                <div class="step">
+                    <span class="step-num">03</span>
+                    <h3>It compiles</h3>
+                    <p>The AST stringifies into a clean HTML document — semantic tags, id-scoped CSS rules in one <code>&lt;style&gt;</code> block. Code that looks hand-written, because layout-wise it is.</p>
+                </div>
+            </div>
 
-<div id="modal-profile" class="modal-overlay hidden">
-  <div class="modal">
-    <div class="modal-title">Your Profile</div>
-    <p class="modal-desc">Your name and email will appear at the bottom of every project you publish.</p>
-    <div class="form-group">
-      <label class="form-label">Name</label>
-      <input class="form-input" id="profile-name-input" placeholder="Vedant" maxlength="60">
-    </div>
-    <div class="form-group">
-      <label class="form-label">Email</label>
-      <input class="form-input" id="profile-email-input" placeholder="you@email.com" type="email">
-    </div>
-    <div class="modal-actions">
-      <button class="btn btn-ghost" onclick="closeModal('modal-profile')">Cancel</button>
-      <button class="btn btn-primary" onclick="saveProfile()">Save</button>
-    </div>
-  </div>
-</div>
+            <div class="code-sample">
+                <div class="code-sample-head">
+                    <span>what comes out the other end</span>
+                    <span class="code-sample-lang">HTML</span>
+                </div>
+<pre><code><span class="c">&lt;!DOCTYPE html&gt;</span>
+<span class="t">&lt;html</span> <span class="a">lang</span>=<span class="s">"en"</span><span class="t">&gt;</span>
+  <span class="t">&lt;style&gt;</span>
+    <span class="t">#eta-root</span> { <span class="a">display</span>: flex; <span class="a">flex-direction</span>: column; }
+    <span class="t">#eta-1</span>    { <span class="a">display</span>: flex; <span class="a">flex-direction</span>: row; <span class="a">gap</span>: 24px; }
+  <span class="t">&lt;/style&gt;</span>
+  <span class="t">&lt;body</span> <span class="a">id</span>=<span class="s">"eta-root"</span><span class="t">&gt;</span>
+    <span class="t">&lt;section</span> <span class="a">id</span>=<span class="s">"eta-1"</span><span class="t">&gt;</span>
+      <span class="t">&lt;h1</span> <span class="a">id</span>=<span class="s">"eta-2"</span><span class="t">&gt;</span>Ship interfaces at the speed of thought<span class="t">&lt;/h1&gt;</span>
+      <span class="t">&lt;p</span> <span class="a">id</span>=<span class="s">"eta-3"</span><span class="t">&gt;</span>This page was dragged into existence.<span class="t">&lt;/p&gt;</span>
+    <span class="t">&lt;/section&gt;</span>
+  <span class="t">&lt;/body&gt;</span>
+<span class="t">&lt;/html&gt;</span></code></pre>
+            </div>
+        </section>
+    </main>
 
-<div id="modal-password" class="modal-overlay hidden">
-  <div class="modal">
-    <div class="modal-title">Project Lock</div>
-    <p class="modal-desc">Set a password to protect this project from being edited on other devices. Leave blank to remove the lock.</p>
-    <div class="form-group">
-      <label class="form-label">View password (optional)</label>
-      <input class="form-input" id="pw-view" type="password" placeholder="Viewers need this to see the site">
-    </div>
-    <div class="form-group">
-      <label class="form-label">Edit password</label>
-      <input class="form-input" id="pw-edit" type="password" placeholder="Required to open the editor">
-    </div>
-    <div class="modal-actions">
-      <button class="btn btn-ghost" onclick="closeModal('modal-password')">Cancel</button>
-      <button class="btn btn-primary" onclick="savePasswords()">Apply</button>
-    </div>
-  </div>
-</div>
-
-<div id="modal-enter-pw" class="modal-overlay hidden">
-  <div class="modal">
-    <div class="modal-title" id="enter-pw-title">Enter Password</div>
-    <p class="modal-desc" id="enter-pw-desc"></p>
-    <div class="form-group">
-      <label class="form-label">Password</label>
-      <input class="form-input" id="enter-pw-input" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')confirmEnterPw()">
-    </div>
-    <div id="enter-pw-error" class="form-error hidden">Wrong password. Try again.</div>
-    <div class="modal-actions">
-      <button class="btn btn-ghost" onclick="closeModal('modal-enter-pw')">Cancel</button>
-      <button class="btn btn-primary" onclick="confirmEnterPw()">Unlock</button>
-    </div>
-  </div>
-</div>
-
-<div id="modal-rename-file" class="modal-overlay hidden">
-  <div class="modal">
-    <div class="modal-title">Rename File</div>
-    <div class="form-group">
-      <label class="form-label">New filename</label>
-      <input class="form-input" id="rename-file-input" placeholder="index.html" onkeydown="if(event.key==='Enter')confirmRenameFile()">
-    </div>
-    <div class="modal-actions">
-      <button class="btn btn-ghost" onclick="closeModal('modal-rename-file')">Cancel</button>
-      <button class="btn btn-primary" onclick="confirmRenameFile()">Rename</button>
-    </div>
-  </div>
-</div>
-
-<div id="published-overlay" class="published-overlay hidden">
-  <div class="published-card">
-    <div class="published-title">Published</div>
-    <p class="published-note">Your project is live. Share this link with anyone.</p>
-    <div class="published-url-box">
-      <span class="published-url-text" id="published-url-text"></span>
-      <button class="editor-btn editor-btn-outline" onclick="copyPublishedUrl()">Copy</button>
-    </div>
-    <p class="published-note small">This is a data URL. It encodes your entire project and works offline. Share it like a link.</p>
-    <div class="published-actions">
-      <button class="editor-btn editor-btn-primary" onclick="openPublishedUrl()">Open in new tab</button>
-      <button class="editor-btn editor-btn-outline" onclick="closePublished()">Close</button>
-    </div>
-  </div>
-</div>
-
-<input type="file" id="import-input" accept=".etaweb,.json" style="display:none;" onchange="handleImport(event)">
-
-<script src="app.js"></script>
+    <footer>
+        <p>EtaWeb<a href="https://github.com/vstechno-official/eta-code" target="_blank" rel="noopener">GitHub</a> · <a href="editor.html">Editor</a></p>
+    </footer>
 </body>
 </html>
