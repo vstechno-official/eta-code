@@ -1,170 +1,123 @@
-# EtaWeb v2 — The Deterministic Visual Compiler
+# EtaWeb v2
 
-![Version](https://img.shields.io/badge/Version-2.0-8E4585.svg)
-![Architecture](https://img.shields.io/badge/Architecture-Zero_Server-DDA0DD.svg)
-![Framework](https://img.shields.io/badge/Framework-Pure_Vanilla_JS-4A1942.svg)
-![License](https://img.shields.io/badge/License-Free_Forever-7BC96F.svg)
+> **Design visually. Ship clean Flexbox HTML, CSS, and React JSX — zero servers.**
 
-EtaWeb v2 is an experimental, zero-server web development environment that bridges the gap between
-visual spatial design and raw code generation. Drag on a canvas → get semantic Flexbox HTML.
-Edit the HTML → the canvas listens back.
-
-**Live demo:** open `index.html`. That's the whole install.
+![EtaWeb Demo](assets/demo-sync.gif)
 
 ---
 
-## Why I built it
+hey. i'm vedant.
 
-When I first learned to code, I struggled with the translation between 2D visual layouts and the 1D
-Document Object Model. I built the original EtaWeb as a lightweight text sandbox. With v2, I engineered
-a custom **Virtual Abstract Syntax Tree (AST)** that allows true two-way binding between a drag-and-drop
-canvas and a raw HTML/CSS text editor — because I wanted to understand, from first principles, how tools
-like Figma-to-code actually *fail*, and what it would take to make one that doesn't.
+i originally built EtaWeb (v1) as a tiny HTML/CSS/JS sandbox that compressed whatever you typed into a data-URL so you could publish a page for free without touching a backend.
 
-## The problem it solves
+v2 is a complete rewrite. instead of a plain text playground, i built a custom **Virtual Abstract Syntax Tree (AST)** in pure Vanilla JS so a drag-and-drop canvas and a live code editor can bind two ways without fighting each other.
 
-Modern visual builders (Figma-to-code tools, AI wrappers, most no-code platforms) generate "spaghetti
-code" packed with absolute positioning — `x`, `y` coordinates that treat the web like a static image.
-The moment you resize anything, it breaks.
+**live demo:** [etacode.netlify.app](https://etacode.netlify.app/) — or just clone and open `index.html`. that's literally the whole setup.
 
-EtaWeb v2 uses a **deterministic bounding-box algorithm**. When you drag an element onto the canvas,
-it doesn't save the coordinates. It throws them away. Instead, the algorithm inspects sibling geometry
-and infers the *relationship*: side-by-side becomes a `flex row`, stacked becomes a `flex column`, and
-the drop point decides insertion order. The resulting code is semantic, responsive, and reads like a
-human wrote it — because layout-wise, a human would have reasoned the same way.
+## why i built it
+
+when i first started building layouts, translating a 2D picture in my head into 1D nested DOM tags was annoying. and most visual builders / Figma-to-code tools cheat: they freeze every element at `position: absolute; left: 312px; top: 84px;`. looks fine on one screen, explodes the second you resize the window.
+
+i wanted to see if you could throw away the drop coordinates completely and infer real Flexbox structure from geometry instead.
+
+## how the compiler actually works
+
+when you drop a component on the canvas, EtaWeb never stores `(x, y)`. it runs `BoundingBox.resolve()` against the live rects and derives the container + sibling order:
 
 ```
-raw drop point (x: 300, y: 30)          ──▶  never stored
-sibling rects overlap vertically        ──▶  flex-direction: row
-sibling rects stack vertically          ──▶  flex-direction: column
-drop lands left of sibling center       ──▶  insert before it
-drop lands inside a container           ──▶  becomes that container's child
+raw drop point (x: 300, y: 30)          ──▶  thrown away immediately
+drop lands inside an empty container    ──▶  nests inside that container
+siblings overlap vertically             ──▶  flex-direction: row
+siblings stack vertically               ──▶  flex-direction: column
+drop lands before sibling center        ──▶  inserts at that index
 ```
 
-## Core architecture
-
-I chose pure Vanilla JavaScript with no frameworks. That forced me to implement DOM diffing, state
-management, parsing, and undo from scratch — and to keep every piece small enough to actually understand.
+neither the canvas nor the code pane owns the page. both subscribe to one JSON tree (`VirtualDOM`), and every mutation passes a `source` flag through `notify(source)` so the two-way loop doesn't eat its own tail:
 
 ```
-etaweb-v2/
-├── index.html              landing page (hero, features, how-it-works)
-├── editor.html             the workspace: tri-pane responsive grid
+Canvas drop / Inspector ──▶ VirtualDOM.notify('canvas' | 'inspector') ──▶ compiles HTML / CSS / JSX
+Code edit (300ms deb.)  ──▶ DOMParser / CSS rule parser ──▶ notify('code') ──▶ re-renders Canvas & inactive tabs
+```
+
+all CSS rules compile into clean `#eta-N` selectors inside `<style>` (never inline `style="..."` spam), and the `Component.jsx` tab compiles the exact same tree into a React functional component with camelCase `style={{ ... }}` props.
+
+## what's in v2
+
+- **Design / Split / Code views** — work purely visually, purely in code, or side-by-side (`Ctrl+1` / `2` / `3`)
+- **Three live code tabs** — edit `index.html` or `styles.css` directly (even deleting properties removes them from the AST), or grab read-only `Component.jsx` output
+- **25 palette presets + custom tags** — `Row`, `Column`, `Grid`, `Header`, `Footer`, `Nav`, `Card`, `Badge`, `Divider`, headings, forms, images (drag local images straight onto the canvas), plus any custom HTML tag
+- **Responsive canvas viewports** — preview `Desktop`, `Tablet` (768px), and `Mobile` (375px) widths inline
+- **5 starter templates** — Landing Page, Link in Bio, Portfolio, Pricing Table, or Blank Canvas
+- **Inspector, layers, and breadcrumbs** — edit page title, tag names, CSS classes, flex/grid layout, colors, and custom CSS properties; reorder from the layers tree or click the bottom breadcrumb trail
+- **100-step undo/redo & autosave** — input bursts coalesce cleanly; state persists in `localStorage`
+- **Zero-server sharing & export** — LZ-String compresses the AST into a shareable `?data=` URL, or export standalone `.html`, `.css`, or `.jsx` files
+
+## project layout
+
+```
+EtaWeb/
+├── index.html                   landing page
+├── editor.html                  workspace shell (sidebar + canvas + code pane)
 ├── css/
-│   ├── landing.css         "Plum Humane" marketing styling
-│   └── editor.css          workspace layout, dark mode, mobile tabs
+│   ├── landing.css              landing page styling
+│   └── editor.css               sharp dark workspace theme
 ├── js/
-│   ├── ast-parser.js       THE BRAIN — the JSON tree + HTML⇄AST compiler
-│   ├── canvas.js           rendering, drag & drop, bounding-box math, flex inference
-│   ├── editor.js           syntax-highlighted code editor, 300ms debounced reverse sync
-│   └── app.js              bootstrap, undo/redo, inspector, layers, share links
+│   ├── ast-parser.js            VirtualDOM, HTML/CSS parser, HTML/CSS/JSX compilers
+│   ├── canvas.js                presets, DOM builder, BoundingBox flex inference, inline edit
+│   ├── editor.js                syntax-highlighted HTML/CSS/JSX tabs + 300ms debounced sync
+│   └── app.js                   inspector, layers, templates, modals, undo/redo, share/export
 ├── assets/
-│   ├── demo-sync.gif       generated by scripts/generate_demo_gif.py (no screen recorder)
-│   └── plum-logo.svg
-├── scripts/                dev tooling: demo gif generator + jsdom test suites
-└── README.md
+│   └── demo-sync.gif            generated via scripts/generate_demo_gif.py
+└── scripts/
+    ├── ast-test.js              25 unit checks for AST, CSS deletion, and JSX compilation
+    ├── integration-test.js      42 jsdom checks booting editor.html end-to-end
+    ├── boundingbox-test.js      19 jsdom checks with mocked layout rects
+    └── generate_demo_gif.py     regenerates the demo gif with Pillow
 ```
 
-### The Virtual AST is the single source of truth
-
-Neither the text editor nor the canvas owns state. Both are **views** that subscribe to one JSON tree.
-Every mutation funnels through `notify(source)`, and the `source` flag is how the two-way binding never
-eats its own tail:
-
-- **Canvas → Code:** a drop mutates the AST, which stringifies into a formatted HTML document with
-  id-scoped CSS rules in one `<style>` block.
-- **Code → Canvas:** typing parses back through `DOMParser` after a **300ms debounce**; the editor skips
-  re-rendering itself when `source === 'code'`, so no infinite feedback loop.
-- **Styles are compiled, not inlined.** Each node's CSS becomes a clean `#eta-N { … }` rule — the
-  generated page looks hand-written.
-
-### Two-way binding, in practice
-
-| You do | What happens |
-|---|---|
-| Drag a Heading next to a Paragraph | bounding box infers `flex-direction: row`, inserts at the right index |
-| Drop it below instead | infers `column` — geometry decides, not coordinates |
-| Double-click any text | inline edit, committed straight into the AST |
-| Type `<p>New stuff</p>` in the code pane | canvas re-renders in real time (300ms debounce) |
-| Select a node | inspector edits text, attributes, and CSS — changes sync everywhere |
-| Delete / duplicate / reorder | from canvas, layers panel, inspector, or keyboard |
-| Hit Ctrl+Z | 100-step snapshot history with input-burst coalescing |
-
-### Zero-server deployment
-
-The entire AST serializes to JSON → compresses via LZ-String into a Base64 data-URL → becomes a
-**shareable hyperlink**. No database, no accounts, no backend, no cost. Also exports a standalone
-`.html` download and a clean preview tab.
-
-## Design system — "Plum Humane"
-
-Dark mode that doesn't feel aggressive. Soft plum purples (`#8E4585`, `#DDA0DD`) on an off-black
-(`#1E1B24`, never `#000000`), `Inter` for UI, `Fira Code` for everything code. Built for late-night
-sessions when harsh contrast is the enemy.
-
-## Getting started
+## run it
 
 ```bash
 git clone https://github.com/vstechno-official/eta-code.git
 ```
 
-Then open `index.html` in any modern browser. No `npm install`. No build step. No config.
-The repository link contains the full project.
+open `index.html` or `editor.html` in any modern browser. no `npm install`, no bundler, no backend.
 
-## Features
-
-- 🧠 **Virtual AST** — one JSON tree drives everything
-- 🖱 **Deterministic bounding-box → Flexbox** — coordinates never saved, relationships inferred
-- 🔁 **True two-way binding** — with debounce + mutation-source flags to kill feedback loops
-- 🎨 **Inspector** — edit text, href/src/alt, flex layout, spacing, colors, raw custom CSS
-- 🌳 **Layers panel** — reorder, move, delete any node in the tree
-- ⏱ **Undo/Redo** — 100 steps, Ctrl+Z / Ctrl+Shift+Z, burst-coalesced
-- 💾 **Autosave** — session restores from localStorage automatically
-- 🔗 **Share by URL** — compressed data-URL links, import modal included
-- ⬇️ **Download** — standalone, dependency-free `.html` export
-- 👁 **Preview** — clean render in a new tab + chrome toggle on the canvas
-- 📱 **Responsive** — tri-pane on desktop, tabbed panes on mobile, tap-to-add for touch
-
-### Keyboard shortcuts
+## keyboard shortcuts
 
 | Keys | Action |
 |---|---|
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Undo / Redo |
+| `Ctrl+1` / `Ctrl+2` / `Ctrl+3` | Design / Split / Code view |
 | `Ctrl+D` | Duplicate selection |
-| `Delete` / `Backspace` | Delete selection |
 | `Ctrl+S` | Copy share link |
+| `Delete` / `Backspace` | Delete selection |
+| `Double-click` | Inline edit text on canvas |
 | `Esc` | Deselect / close modal |
-| Double-click | Inline text edit |
+| `?` | Open shortcuts sheet |
 
-## Dev tooling
+## tests
 
-The test suites run under jsdom with a synthetic layout engine (they mock `getBoundingClientRect`
-with real geometry to test the flex inference deterministically):
+86 automated checks across three scripts — zero dependencies in the repo itself (pass `NODE_PATH` to a local `jsdom` install for the DOM suites):
 
 ```bash
-npm install jsdom
-node scripts/integration-test.js     # 34 checks — boots the real editor.html, clicks everything
-node scripts/boundingbox-test.js     # 18 checks — drops → rows/columns, moves, self-nesting guards
-node scripts/generate_demo_gif.py    # regenerates the landing-page gif with PIL
+node scripts/ast-test.js               # 25 checks — AST mutations, CSS sync, JSX compiler
+node scripts/integration-test.js       # 42 checks — full editor flows + XSS filtering
+node scripts/boundingbox-test.js       # 19 checks — geometry -> flex row/column inference
 ```
 
-**94 automated checks, all passing** — including round-trip identity (`AST → HTML → AST` is lossless),
-XSS filtering (`on*` handlers and `javascript:` URLs are stripped), and undo/redo integrity.
+## honest limitations
 
-## Honest limitations
+- generated CSS uses positional `#eta-N` IDs rather than semantic class names (you can add classes in the inspector, though)
+- flexbox inference handles single-axis rows/columns automatically; 2-axis CSS Grid layouts use the Grid preset or inspector controls rather than auto-inference
+- dropping huge local images embeds them as data-URLs, which makes share URLs huge — use **Export** for image-heavy pages
 
-- Generated CSS is id-scoped (`#eta-N`), not class-based — deterministic, but not handoff-ready
-- Flexbox only for now; CSS Grid inference is on the roadmap
-- Very large inline images (data-URLs) make share links long — use Download instead
+## what's next
 
-## Roadmap
+- [ ] CSS Grid two-axis inference from 2D drop clusters
+- [ ] Class-based CSS extraction for cleaner handoff
+- [ ] Optional cloud sync (still figuring out a zero-cost route)
+- [ ] Multi-page projects in one AST bundle
 
-- [ ] KD-Tree spatial indexing for faster hit-testing on huge canvases
-- [ ] CSS Grid generation (two-axis inference)
-- [ ] Export to lightweight React/Vue components
-- [ ] Optional cloud sync (still deciding on storage partners)
-- [ ] Collaborative editing via CRDTs
-
----
-
-Built with coffee, curiosity, and Vanilla JS — by someone who wanted to know exactly how the magic works.
+##### Signing off,
+#### Vedant
