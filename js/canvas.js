@@ -19,6 +19,79 @@ function makeNode(kind) {
             node = new ASTNode('div');
             node.styles = { display: 'flex', 'flex-direction': 'column', gap: '12px', padding: '12px' };
             break;
+        case 'grid':
+            node = new ASTNode('div');
+            node.styles = { display: 'grid', 'grid-template-columns': 'repeat(2, 1fr)', gap: '16px', padding: '12px' };
+            break;
+        case 'header': {
+            node = new ASTNode('header');
+            node.styles = {
+                display: 'flex', 'flex-direction': 'row', 'justify-content': 'space-between',
+                'align-items': 'center', padding: '16px 24px', background: '#222222', gap: '16px'
+            };
+            const brand = new ASTNode('span');
+            brand.text = 'Brand';
+            brand.styles = { 'font-weight': '700', 'font-size': '16px' };
+            const nav = new ASTNode('nav');
+            nav.styles = { display: 'flex', 'flex-direction': 'row', gap: '16px', 'align-items': 'center' };
+            ['Home', 'About'].forEach(label => {
+                const link = new ASTNode('a');
+                link.text = label;
+                link.attrs.href = '#';
+                link.styles = defaultStylesFor('a');
+                nav.children.push(link);
+            });
+            node.children.push(brand, nav);
+            break;
+        }
+        case 'footer': {
+            node = new ASTNode('footer');
+            node.styles = {
+                display: 'flex', 'flex-direction': 'row', 'justify-content': 'center',
+                padding: '20px', color: '#9a9a9a', 'border-top': '1px solid #3a3a3a'
+            };
+            const copy = new ASTNode('p');
+            copy.text = 'Built with EtaWeb';
+            copy.styles = { margin: '0', color: '#9a9a9a' };
+            node.children.push(copy);
+            break;
+        }
+        case 'nav': {
+            node = new ASTNode('nav');
+            node.styles = { display: 'flex', 'flex-direction': 'row', gap: '16px', 'align-items': 'center' };
+            ['Home', 'Work', 'Contact'].forEach(label => {
+                const link = new ASTNode('a');
+                link.text = label;
+                link.attrs.href = '#';
+                link.styles = defaultStylesFor('a');
+                node.children.push(link);
+            });
+            break;
+        }
+        case 'card': {
+            node = new ASTNode('div');
+            node.styles = {
+                display: 'flex', 'flex-direction': 'column', gap: '8px',
+                padding: '20px', background: '#222222', border: '1px solid #3a3a3a'
+            };
+            const h3 = new ASTNode('h3');
+            h3.text = 'Card title';
+            h3.styles = { margin: '0', color: '#60a5fa' };
+            const body = new ASTNode('p');
+            body.text = 'Short description goes here.';
+            body.styles = defaultStylesFor('p');
+            node.children.push(h3, body);
+            break;
+        }
+        case 'badge':
+            node = new ASTNode('span');
+            node.text = 'Badge';
+            node.styles = { display: 'inline-block', padding: '3px 8px', background: '#1e3a5f', color: '#60a5fa', 'font-size': '12px' };
+            break;
+        case 'hr':
+            node = new ASTNode('hr');
+            node.styles = { border: 'none', 'border-top': '1px solid #3a3a3a', width: '100%', margin: '8px 0' };
+            break;
         case 'list':
             node = new ASTNode('ul');
             node.styles = { display: 'flex', 'flex-direction': 'column', gap: '8px', padding: '8px 8px 8px 24px', margin: '0' };
@@ -51,16 +124,22 @@ function defaultStylesFor(tag) {
         p: { margin: '0', 'line-height': '1.6', color: '#aaaaaa' },
         a: { color: '#3b82f6', 'text-decoration': 'none' },
         div: { padding: '12px' },
-        section: { padding: '24px' }
+        section: { padding: '24px' },
+        header: { padding: '16px 24px', background: '#222222' },
+        footer: { padding: '20px', color: '#9a9a9a', 'border-top': '1px solid #3a3a3a' },
+        nav: { display: 'flex', 'flex-direction': 'row', gap: '16px' },
+        hr: { border: 'none', 'border-top': '1px solid #3a3a3a', width: '100%', margin: '8px 0' }
     };
     return { ...(map[tag] || {}) };
 }
 
 function placeholderText(tag) {
     const map = {
-        h1: 'Heading', h2: 'Subheading', h3: 'Subheading', p: 'Paragraph text',
+        h1: 'Heading', h2: 'Subheading', h3: 'Subheading', h4: 'Heading 4', p: 'Paragraph text',
         button: 'Button', a: 'Link', div: 'Container', section: 'Section',
-        span: 'Text', li: 'List item', label: 'Label', strong: 'Bold text', em: 'Italic text'
+        header: 'Header', footer: 'Footer', nav: 'Nav', article: 'Article', main: 'Main',
+        span: 'Text', li: 'List item', label: 'Label', strong: 'Bold text', em: 'Italic text',
+        code: 'code', blockquote: 'Quote'
     };
     return map[tag] || '';
 }
@@ -106,7 +185,7 @@ const BoundingBox = {
         if (!hitNode) return null;
 
         let parentNode, parentEl;
-        if (hitNode.tag === 'body' || hitNode.children.length > 0) {
+        if (hitNode.tag === 'body' || hitNode.children.length > 0 || CONTAINER_TAGS.has(hitNode.tag)) {
             parentNode = hitNode;
             parentEl = hitEl;
         } else {
@@ -164,7 +243,7 @@ const BoundingBox = {
     // after a mutation, re-derive the container's flex layout from real rects
     inferFlexFor(parentId) {
         const node = App.vdom.findNode(parentId);
-        if (!node) return false;
+        if (!node || node.styles.display === 'grid') return false;
         const el = Canvas.el.querySelector(`[data-id="${parentId}"]`);
         if (!el) return false;
 
@@ -277,6 +356,7 @@ const Canvas = {
         });
 
         this.el.addEventListener('dragend', () => this.clearIndicator());
+        this.el.addEventListener('scroll', () => App.updateSelectionChrome());
     },
 
     bind(vdom) {

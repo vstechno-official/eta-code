@@ -5,7 +5,8 @@
    ============================================================ */
 
 const VOID_TAGS = new Set(['img', 'input', 'br', 'hr']);
-const TEXT_TAGS = new Set(['h1', 'h2', 'h3', 'h4', 'p', 'button', 'a', 'span', 'li', 'label', 'strong', 'em']);
+const TEXT_TAGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'button', 'a', 'span', 'li', 'label', 'strong', 'em', 'code', 'small', 'blockquote']);
+const CONTAINER_TAGS = new Set(['body', 'div', 'section', 'header', 'footer', 'nav', 'main', 'article', 'aside', 'form', 'ul', 'ol']);
 
 class ASTNode {
     constructor(tag, id = null) {
@@ -189,6 +190,43 @@ class VirtualDOM {
         return node;
     }
 
+    setClasses(id, classStr) {
+        const node = this.findNode(id);
+        if (!node) return null;
+        node.classes = String(classStr || '')
+            .split(/\s+/)
+            .map(c => c.trim())
+            .filter(c => c && !c.startsWith('eta-'));
+        return node;
+    }
+
+    setTag(id, newTag) {
+        const node = this.findNode(id);
+        if (!node || node.tag === 'body') return false;
+        const clean = String(newTag || '').trim().toLowerCase();
+        if (!/^[a-z][a-z0-9-]*$/.test(clean) || clean === 'body') return false;
+        if (VOID_TAGS.has(clean) && node.children.length > 0) return false;
+        node.tag = clean;
+        if (VOID_TAGS.has(clean)) node.text = '';
+        return true;
+    }
+
+    getPathTo(id, node = this.root, trail = []) {
+        const next = trail.concat(node);
+        if (node.id === id) return next;
+        for (const child of node.children) {
+            const found = this.getPathTo(id, child, next);
+            if (found.length) return found;
+        }
+        return [];
+    }
+
+    countNodes(node = this.root) {
+        let count = 1;
+        for (const child of node.children) count += this.countNodes(child);
+        return count;
+    }
+
     /* ---------- serialization (share links + autosave) ---------- */
 
     serialize() {
@@ -302,6 +340,73 @@ class VirtualDOM {
         return this._buildCssRules(0);
     }
 
+    compileJsx(componentName = 'EtaPage') {
+        this.renumber();
+        const safeName = /^[A-Z][A-Za-z0-9_]*$/.test(componentName) ? componentName : 'EtaPage';
+        const jsxBody = this._stringifyJsxNode(this.root, 2, true).replace(/\n$/, '');
+        return [
+            `export default function ${safeName}() {`,
+            '  return (',
+            jsxBody,
+            '  );',
+            '}',
+            ''
+        ].join('\n');
+    }
+
+    _stringifyJsxNode(node, indent, isRoot = false) {
+        const pad = '  '.repeat(indent);
+        const tag = isRoot ? 'div' : node.tag;
+        const props = [`id="${node.id}"`];
+
+        if (node.classes.length > 0) {
+            props.push(`className="${escapeHtml(node.classes.join(' '))}"`);
+        }
+
+        const attrMap = {
+            for: 'htmlFor',
+            tabindex: 'tabIndex',
+            readonly: 'readOnly',
+            maxlength: 'maxLength'
+        };
+        for (const [name, value] of Object.entries(node.attrs)) {
+            if (name === 'class') continue;
+            const jsxName = attrMap[name] || name;
+            props.push(`${jsxName}="${escapeHtml(value)}"`);
+        }
+
+        const styleEntries = Object.entries(node.styles || {});
+        if (styleEntries.length > 0) {
+            const styleStr = styleEntries.map(([k, v]) => {
+                const key = k.startsWith('--')
+                    ? JSON.stringify(k)
+                    : k.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+                return `${key}: ${JSON.stringify(v)}`;
+            }).join(', ');
+            props.push(`style={{ ${styleStr} }}`);
+        }
+
+        const open = `${pad}<${tag} ${props.join(' ')}`;
+
+        if (VOID_TAGS.has(tag)) {
+            return `${open} />\n`;
+        }
+
+        if (node.text) {
+            return `${open}>${escapeJsxText(node.text)}</${tag}>\n`;
+        }
+
+        if (node.children.length === 0) {
+            return `${open} />\n`;
+        }
+
+        let out = `${open}>\n`;
+        for (const child of node.children) {
+            out += this._stringifyJsxNode(child, indent + 1, false);
+        }
+        return out + `${pad}</${tag}>\n`;
+    }
+
     /* ============================================================
        HTML document string  ->  AST   (the code -> canvas direction)
        Uses DOMParser, so no regex soup and no script execution.
@@ -353,10 +458,7 @@ class VirtualDOM {
         try {
             const rules = parseCssRules(cssText);
             const apply = (node) => {
-                const id = node.id;
-                if (rules[id]) {
-                    node.styles = { ...(node.styles || {}), ...rules[id] };
-                }
+                node.styles = rules[node.id] ? { ...rules[node.id] } : {};
                 for (const child of node.children) apply(child);
             };
             apply(this.root);
@@ -374,9 +476,10 @@ class VirtualDOM {
 function parseCssRules(cssText) {
     const rules = {};
     if (!cssText) return rules;
+    const cleaned = String(cssText).replace(/\/\*[\s\S]*?\*\//g, '');
     const ruleRe = /([^{}]+)\{([^{}]*)\}/g;
     let match;
-    while ((match = ruleRe.exec(cssText)) !== null) {
+    while ((match = ruleRe.exec(cleaned)) !== null) {
         const selectors = match[1].split(',');
         const body = match[2];
         for (let selector of selectors) {
@@ -450,4 +553,13 @@ function escapeHtml(text) {
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+}
+
+function escapeJsxText(text) {
+    return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\{/g, '&#123;')
+        .replace(/\}/g, '&#125;');
 }

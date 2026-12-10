@@ -23,6 +23,42 @@ const Toast = {
     }
 };
 
+/* ---------- modal ---------- */
+const Modal = {
+    backdrop: null,
+    titleEl: null,
+    bodyEl: null,
+
+    init() {
+        this.backdrop = document.getElementById('app-modal');
+        this.titleEl = document.getElementById('app-modal-title');
+        this.bodyEl = document.getElementById('app-modal-body');
+        if (!this.backdrop) return;
+        const closeBtn = document.getElementById('app-modal-close');
+        if (closeBtn) closeBtn.addEventListener('click', () => this.close());
+        this.backdrop.addEventListener('click', (e) => {
+            if (e.target === this.backdrop) this.close();
+        });
+    },
+
+    open(title, content) {
+        if (!this.backdrop) return;
+        this.titleEl.textContent = title;
+        this.bodyEl.innerHTML = '';
+        if (typeof content === 'string') {
+            this.bodyEl.innerHTML = content;
+        } else if (content) {
+            this.bodyEl.appendChild(content);
+        }
+        this.backdrop.classList.add('open');
+    },
+
+    close() {
+        if (!this.backdrop) return;
+        this.backdrop.classList.remove('open');
+    }
+};
+
 /* ---------- history: snapshot AFTER each mutation, capped at 100 ---------- */
 const History = {
     stack: [],
@@ -107,7 +143,21 @@ const Inspector = {
         f.push('<button class="mini-btn danger" data-act="delete">✕ Delete</button>');
         f.push('</div>');
 
-        // content
+        // identity & content
+        if (isRoot) {
+            f.push(this.field('Page title', `<input data-root-title value="${escapeAttr(App.vdom.title)}" placeholder="EtaWeb — Page">`));
+        } else {
+            const tagChoices = ['div', 'section', 'header', 'footer', 'nav', 'main', 'article', 'aside', 'h1', 'h2', 'h3', 'h4', 'p', 'span', 'button', 'a', 'ul', 'ol', 'li', 'label', 'strong', 'em', 'code', 'img', 'input', 'textarea', 'hr'];
+            if (!tagChoices.includes(node.tag)) tagChoices.unshift(node.tag);
+            const canSwitchTag = !VOID_TAGS.has(node.tag) || node.children.length === 0;
+            if (canSwitchTag) {
+                f.push(this.field('Tag', `<select data-node-tag>
+                    ${tagChoices.filter(t => node.children.length === 0 || !VOID_TAGS.has(t)).map(t =>
+                        `<option value="${t}" ${node.tag === t ? 'selected' : ''}>&lt;${t}&gt;</option>`).join('')}
+                </select>`));
+            }
+            f.push(this.field('Classes', `<input data-path="classes" value="${escapeAttr(node.classes.join(' '))}" placeholder="card hero-btn">`));
+        }
         if (isText && !isRoot) {
             f.push(this.field('Text', `<input data-path="text" value="${escapeAttr(node.text)}" placeholder="Visible text…">`));
         }
@@ -133,10 +183,20 @@ const Inspector = {
 
         // layout
         f.push('<h4 class="insp-section">Layout</h4>');
+        f.push(this.field('Display', `<select data-style="display">
+            <option value="" ${!node.styles['display'] ? 'selected' : ''}>auto</option>
+            ${['flex', 'grid', 'block', 'inline-flex'].map(v =>
+                `<option value="${v}" ${node.styles['display'] === v ? 'selected' : ''}>${v}</option>`).join('')}
+        </select>`));
         f.push(this.field('Direction', `<select data-style="flex-direction">
             <option value="" ${!node.styles['flex-direction'] ? 'selected' : ''}>auto</option>
             <option value="row" ${node.styles['flex-direction'] === 'row' ? 'selected' : ''}>row →</option>
             <option value="column" ${node.styles['flex-direction'] === 'column' ? 'selected' : ''}>column ↓</option>
+        </select>`));
+        f.push(this.field('Wrap', `<select data-style="flex-wrap">
+            <option value="" ${!node.styles['flex-wrap'] ? 'selected' : ''}>auto</option>
+            <option value="nowrap" ${node.styles['flex-wrap'] === 'nowrap' ? 'selected' : ''}>nowrap</option>
+            <option value="wrap" ${node.styles['flex-wrap'] === 'wrap' ? 'selected' : ''}>wrap</option>
         </select>`));
         f.push(this.field('Justify', `<select data-style="justify-content">
             <option value="" ${!node.styles['justify-content'] ? 'selected' : ''}>auto</option>
@@ -149,6 +209,7 @@ const Inspector = {
                 `<option value="${v}" ${node.styles['align-items'] === v ? 'selected' : ''}>${v}</option>`).join('')}
         </select>`));
         f.push(this.field('Gap', `<input data-style="gap" value="${escapeAttr(node.styles['gap'] || '')}" placeholder="12px">`));
+        f.push(this.field('Grid cols', `<input data-style="grid-template-columns" value="${escapeAttr(node.styles['grid-template-columns'] || '')}" placeholder="repeat(2, 1fr)">`));
 
         // spacing + size
         f.push('<h4 class="insp-section">Spacing &amp; Size</h4>');
@@ -159,7 +220,7 @@ const Inspector = {
 
         // paint
         f.push('<h4 class="insp-section">Appearance</h4>');
-        f.push(this.field('Background', `<input data-style="background" value="${escapeAttr(node.styles['background'] || '')}" placeholder="#181818 or url(...)">`));
+        f.push(this.colorField('Background', 'background'));
         f.push(this.field('Font family', `<select data-style="font-family">
             <option value="" ${!node.styles['font-family'] ? 'selected' : ''}>inherit</option>
             <option value="'Victor Mono', monospace" ${node.styles['font-family']?.includes('Victor Mono') ? 'selected' : ''}>Victor Mono</option>
@@ -167,13 +228,29 @@ const Inspector = {
             <option value="system-ui, sans-serif" ${node.styles['font-family']?.includes('system-ui') ? 'selected' : ''}>System UI</option>
             <option value="Georgia, serif" ${node.styles['font-family']?.includes('Georgia') ? 'selected' : ''}>Georgia</option>
         </select>`));
+        f.push(this.field('Font weight', `<select data-style="font-weight">
+            <option value="" ${!node.styles['font-weight'] ? 'selected' : ''}>auto</option>
+            ${['400', '500', '600', '700'].map(v =>
+                `<option value="${v}" ${node.styles['font-weight'] === v ? 'selected' : ''}>${v}</option>`).join('')}
+        </select>`));
         f.push(this.field('Font size', `<input data-style="font-size" value="${escapeAttr(node.styles['font-size'] || '')}" placeholder="16px">`));
+        f.push(this.field('Text align', `<select data-style="text-align">
+            <option value="" ${!node.styles['text-align'] ? 'selected' : ''}>auto</option>
+            ${['left', 'center', 'right'].map(v =>
+                `<option value="${v}" ${node.styles['text-align'] === v ? 'selected' : ''}>${v}</option>`).join('')}
+        </select>`));
         f.push(this.colorField('Text color', 'color'));
+        f.push(this.field('Border', `<input data-style="border" value="${escapeAttr(node.styles['border'] || '')}" placeholder="1px solid #3a3a3a">`));
         f.push(this.field('Radius', `<input data-style="border-radius" value="${escapeAttr(node.styles['border-radius'] || '')}" placeholder="0">`));
+        f.push(this.field('Opacity', `<input data-style="opacity" value="${escapeAttr(node.styles['opacity'] || '')}" placeholder="1">`));
 
         // custom props
-        const customEntries = Object.entries(node.styles).filter(([k]) =>
-            !['flex-direction', 'justify-content', 'align-items', 'gap', 'padding', 'margin', 'width', 'height', 'background', 'color', 'font-size', 'border-radius'].includes(k));
+        const handledProps = [
+            'display', 'flex-direction', 'flex-wrap', 'justify-content', 'align-items', 'gap', 'grid-template-columns',
+            'padding', 'margin', 'width', 'height',
+            'background', 'font-family', 'font-weight', 'font-size', 'text-align', 'color', 'border', 'border-radius', 'opacity'
+        ];
+        const customEntries = Object.entries(node.styles).filter(([k]) => !handledProps.includes(k));
         f.push('<h4 class="insp-section">Custom CSS</h4>');
         customEntries.forEach(([k, v]) => {
             f.push(`<div class="custom-row">
@@ -218,6 +295,29 @@ const Inspector = {
                 this.push(node, 'attr:' + node.id + ':' + input.dataset.attr);
             });
         });
+        const titleInput = this.host.querySelector('[data-root-title]');
+        if (titleInput) {
+            titleInput.addEventListener('input', () => {
+                App.vdom.title = titleInput.value || 'EtaWeb — Page';
+                this.push(node, 'title');
+            });
+        }
+        const tagSelect = this.host.querySelector('[data-node-tag]');
+        if (tagSelect) {
+            tagSelect.addEventListener('change', () => {
+                if (App.vdom.setTag(node.id, tagSelect.value)) {
+                    this.push(node, 'tag:' + node.id);
+                    this.render(node);
+                }
+            });
+        }
+        const classInput = this.host.querySelector('[data-path="classes"]');
+        if (classInput) {
+            classInput.addEventListener('input', () => {
+                App.vdom.setClasses(node.id, classInput.value);
+                this.push(node, 'classes:' + node.id);
+            });
+        }
         const textInput = this.host.querySelector('[data-path="text"]');
         if (textInput) {
             textInput.addEventListener('input', () => {
@@ -307,10 +407,11 @@ const Inspector = {
 
     colorField(label, prop) {
         const value = this.currentNode.styles[prop] || '';
-        const hex = isHex(value) ? value : '#3b82f6';
+        const fallbackHex = prop === 'background' ? '#181818' : '#3b82f6';
+        const hex = isHex(value) ? value : fallbackHex;
         return `<div class="field"><label>${label}</label><div class="color-wrap">
             <input type="color" data-color-style="${prop}" value="${escapeAttr(hex)}">
-            <input type="text" data-style="${prop}" value="${escapeAttr(value)}" placeholder="#3b82f6">
+            <input type="text" data-style="${prop}" value="${escapeAttr(value)}" placeholder="${fallbackHex}">
         </div></div>`;
     }
 };
@@ -380,6 +481,7 @@ const App = {
     selection: null,
     saveTimer: null,
     view: 'design',
+    viewport: 'desktop',
 
     init() {
         if (this._initialized) return;
@@ -387,6 +489,7 @@ const App = {
 
         this.vdom = new VirtualDOM();
 
+        Modal.init();
         Canvas.bind(this.vdom);
         Canvas.init({
             onSelect: (node) => this.select(node),
@@ -403,6 +506,7 @@ const App = {
             Layers.render(root);
             History.syncButtons();
             this.scheduleSave();
+            this.renderBreadcrumb();
             this.updateSelectionChrome();
         });
 
@@ -413,6 +517,7 @@ const App = {
         this.wireToolbar();
         this.wireSidebarTabs();
         this.wireViewToggle();
+        this.wireViewportToggle();
         this.wireContextToolbar();
         this.wireResizeHandles();
         this.wireCustomModal();
@@ -442,7 +547,36 @@ const App = {
         Canvas.paintSelection();
         Inspector.render(node);
         Layers.render(this.vdom.root);
+        this.renderBreadcrumb();
         this.updateSelectionChrome();
+    },
+
+    renderBreadcrumb() {
+        const host = document.getElementById('breadcrumb');
+        const countEl = document.getElementById('node-count');
+        if (countEl && this.vdom) {
+            const total = this.vdom.countNodes();
+            countEl.textContent = total === 1 ? '1 node' : `${total} nodes`;
+        }
+        if (!host || !this.vdom) return;
+
+        const path = this.selection ? this.vdom.getPathTo(this.selection.id) : [this.vdom.root];
+        const trail = path.length ? path : [this.vdom.root];
+        host.innerHTML = '';
+        trail.forEach((node, idx) => {
+            if (idx > 0) {
+                const sep = document.createElement('span');
+                sep.className = 'crumb-sep';
+                sep.textContent = '/';
+                host.appendChild(sep);
+            }
+            const btn = document.createElement('button');
+            btn.className = 'crumb' + (idx === trail.length - 1 && this.selection ? ' active' : '');
+            btn.textContent = node.tag;
+            btn.title = `#${node.id}`;
+            btn.addEventListener('click', () => this.select(node));
+            host.appendChild(btn);
+        });
     },
 
     /* ---------- history ---------- */
@@ -471,8 +605,20 @@ const App = {
     wireToolbar() {
         document.getElementById('btn-undo').addEventListener('click', () => History.undo());
         document.getElementById('btn-redo').addEventListener('click', () => History.redo());
-        document.getElementById('btn-download').addEventListener('click', () => this.download());
+        document.getElementById('btn-templates').addEventListener('click', () => this.openTemplatesModal());
+        document.getElementById('btn-share').addEventListener('click', () => this.share());
+        document.getElementById('btn-import').addEventListener('click', () => this.openImportModal());
+        document.getElementById('btn-export').addEventListener('click', () => this.openExportModal());
         document.getElementById('btn-preview').addEventListener('click', () => this.previewTab());
+        document.getElementById('btn-help').addEventListener('click', () => this.openHelpModal());
+        document.getElementById('btn-format').addEventListener('click', () => Editor.format());
+        document.getElementById('btn-copy-code').addEventListener('click', () => Editor.copyActive());
+        const menuBtn = document.getElementById('btn-menu');
+        if (menuBtn) {
+            menuBtn.addEventListener('click', () => {
+                document.getElementById('sidebar').classList.toggle('open');
+            });
+        }
         document.getElementById('btn-chrome').addEventListener('click', (e) => {
             document.body.classList.toggle('hide-chrome');
             e.currentTarget.classList.toggle('active');
@@ -507,9 +653,10 @@ const App = {
         });
     },
 
-    /* ---------- view toggle: DESIGN / CODE ---------- */
+    /* ---------- view toggle: DESIGN / SPLIT / CODE ---------- */
     wireViewToggle() {
         document.getElementById('btn-view-design').addEventListener('click', () => this.setView('design'));
+        document.getElementById('btn-view-split').addEventListener('click', () => this.setView('split'));
         document.getElementById('btn-view-code').addEventListener('click', () => this.setView('code'));
     },
 
@@ -517,14 +664,34 @@ const App = {
         this.view = view;
         const workspace = document.getElementById('workspace');
         workspace.classList.toggle('view-code', view === 'code');
+        workspace.classList.toggle('view-split', view === 'split');
         workspace.classList.toggle('view-design', view === 'design');
         document.getElementById('btn-view-design').classList.toggle('active', view === 'design');
+        document.getElementById('btn-view-split').classList.toggle('active', view === 'split');
         document.getElementById('btn-view-code').classList.toggle('active', view === 'code');
-        document.getElementById('design-pane').classList.toggle('active', view === 'design');
-        document.getElementById('code-pane').classList.toggle('active', view === 'code');
-        if (view === 'code') {
+        document.getElementById('design-pane').classList.toggle('active', view === 'design' || view === 'split');
+        document.getElementById('code-pane').classList.toggle('active', view === 'code' || view === 'split');
+        if (view === 'code' || view === 'split') {
             Editor.updateFromAST();
         }
+        this.updateSelectionChrome();
+    },
+
+    /* ---------- responsive canvas viewport ---------- */
+    wireViewportToggle() {
+        document.querySelectorAll('.vp-btn').forEach(btn => {
+            btn.addEventListener('click', () => this.setViewport(btn.dataset.viewport));
+        });
+    },
+
+    setViewport(vp) {
+        this.viewport = vp;
+        const canvas = document.getElementById('canvas');
+        canvas.classList.remove('vp-desktop', 'vp-tablet', 'vp-mobile');
+        canvas.classList.add('vp-' + vp);
+        document.querySelectorAll('.vp-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.viewport === vp);
+        });
         this.updateSelectionChrome();
     },
 
@@ -567,17 +734,16 @@ const App = {
 
     showContextToolbar(rect) {
         const toolbar = document.getElementById('context-toolbar');
-        if (!this.selection || this.view !== 'design') {
+        if (!this.selection || this.view === 'code') {
             toolbar.classList.add('hidden');
             return;
         }
-        const workspace = document.getElementById('workspace').getBoundingClientRect();
         toolbar.classList.remove('hidden');
         const trect = toolbar.getBoundingClientRect();
-        let top = rect.top - workspace.top - trect.height - 10;
-        if (top < 8) top = rect.bottom - workspace.top + 10;
-        let left = rect.left - workspace.left + rect.width / 2 - trect.width / 2;
-        const maxLeft = workspace.width - trect.width - 8;
+        let top = rect.top - trect.height - 10;
+        if (top < 52) top = rect.bottom + 10;
+        let left = rect.left + rect.width / 2 - trect.width / 2;
+        const maxLeft = Math.max(8, window.innerWidth - trect.width - 8);
         if (left < 8) left = 8;
         if (left > maxLeft) left = maxLeft;
         toolbar.style.top = top + 'px';
@@ -641,7 +807,7 @@ const App = {
     updateSelectionChrome() {
         const overlay = document.getElementById('resize-handles');
         const toolbar = document.getElementById('context-toolbar');
-        if (!this.selection || this.view !== 'design') {
+        if (!this.selection || this.view === 'code') {
             overlay.classList.add('hidden');
             toolbar.classList.add('hidden');
             return;
@@ -655,10 +821,15 @@ const App = {
         }
         const canvasRect = canvas.getBoundingClientRect();
         const r = el.getBoundingClientRect();
+        if (r.bottom < canvasRect.top || r.top > canvasRect.bottom || r.right < canvasRect.left || r.left > canvasRect.right) {
+            overlay.classList.add('hidden');
+            toolbar.classList.add('hidden');
+            return;
+        }
         const pad = 6;
         overlay.classList.remove('hidden');
-        overlay.style.top = (r.top - canvasRect.top - pad) + 'px';
-        overlay.style.left = (r.left - canvasRect.left - pad) + 'px';
+        overlay.style.top = (r.top - pad) + 'px';
+        overlay.style.left = (r.left - pad) + 'px';
         overlay.style.width = (r.width + pad * 2) + 'px';
         overlay.style.height = (r.height + pad * 2) + 'px';
         this.showContextToolbar(r);
@@ -734,6 +905,9 @@ const App = {
             if (mod && key === 'z') { e.preventDefault(); e.shiftKey ? History.redo() : History.undo(); }
             else if (mod && key === 'y') { e.preventDefault(); History.redo(); }
             else if (mod && key === 's') { e.preventDefault(); this.share(); }
+            else if (mod && key === '1') { e.preventDefault(); this.setView('design'); }
+            else if (mod && key === '2') { e.preventDefault(); this.setView('split'); }
+            else if (mod && key === '3') { e.preventDefault(); this.setView('code'); }
             else if (mod && key === 'd') {
                 e.preventDefault();
                 if (this.selection && this.selection.tag !== 'body') Inspector.action('duplicate', this.selection);
@@ -742,9 +916,14 @@ const App = {
                 e.preventDefault();
                 Inspector.action('delete', this.selection);
             }
+            else if (e.key === '?' && !mod) {
+                e.preventDefault();
+                this.openHelpModal();
+            }
             else if (e.key === 'Escape') {
                 this.select(null);
                 this.closeCustomModal && this.closeCustomModal();
+                Modal.close();
             }
         });
     },
@@ -759,6 +938,17 @@ const App = {
 
     /* ---------- palette: click = drop into selection (touch friendly) ---------- */
     wirePalette() {
+        const search = document.getElementById('component-search');
+        if (search) {
+            search.addEventListener('input', () => {
+                const q = search.value.trim().toLowerCase();
+                document.querySelectorAll('.component').forEach(item => {
+                    const hay = (item.textContent + ' ' + item.dataset.tag).toLowerCase();
+                    item.style.display = !q || hay.includes(q) ? '' : 'none';
+                });
+            });
+        }
+
         document.querySelectorAll('.component').forEach(item => {
             item.addEventListener('dragstart', (e) => {
                 e.dataTransfer.setData('text/eta-tag', item.dataset.tag);
@@ -897,15 +1087,127 @@ const App = {
         return false;
     },
 
-    download() {
-        const blob = new Blob([this.vdom.stringifyDocument()], { type: 'text/html' });
+    downloadFile(filename, content, mime = 'text/plain') {
+        const blob = new Blob([content], { type: mime });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'etaweb-page.html';
+        a.download = filename;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 2000);
-        Toast.show('Downloaded etaweb-page.html — it just works, standalone');
+        Toast.show(`Downloaded ${filename}`);
+    },
+
+    copyText(text, label) {
+        const fallback = () => {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            let ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) { /* ignore */ }
+            ta.remove();
+            Toast.show(ok ? `Copied ${label}` : 'Clipboard blocked', ok ? 'info' : 'warn');
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => Toast.show(`Copied ${label}`), fallback);
+        } else {
+            fallback();
+        }
+    },
+
+    download() {
+        this.downloadFile('etaweb-page.html', this.vdom.stringifyDocument(), 'text/html');
+    },
+
+    openExportModal() {
+        const wrap = document.createElement('div');
+        wrap.className = 'export-list';
+        const items = [
+            {
+                name: 'etaweb-page.html',
+                desc: 'Standalone HTML document with compiled <style> block',
+                get: () => this.vdom.stringifyDocument(),
+                mime: 'text/html',
+                label: 'HTML'
+            },
+            {
+                name: 'styles.css',
+                desc: 'Clean id-scoped CSS stylesheet',
+                get: () => this.vdom.compileCssFull(),
+                mime: 'text/css',
+                label: 'CSS'
+            },
+            {
+                name: 'EtaPage.jsx',
+                desc: 'React functional component with inline camelCase styles',
+                get: () => this.vdom.compileJsx('EtaPage'),
+                mime: 'text/plain',
+                label: 'React JSX'
+            }
+        ];
+        items.forEach(item => {
+            const row = document.createElement('div');
+            row.className = 'export-row';
+            row.innerHTML = `<div><strong>${item.name}</strong><span>${item.desc}</span></div><div class="export-btns"></div>`;
+            const btns = row.querySelector('.export-btns');
+
+            const copyBtn = document.createElement('button');
+            copyBtn.className = 'btn';
+            copyBtn.textContent = 'Copy';
+            copyBtn.addEventListener('click', () => this.copyText(item.get(), item.label));
+
+            const dlBtn = document.createElement('button');
+            dlBtn.className = 'btn btn-primary';
+            dlBtn.textContent = 'Download';
+            dlBtn.addEventListener('click', () => this.downloadFile(item.name, item.get(), item.mime));
+
+            btns.append(copyBtn, dlBtn);
+            wrap.appendChild(row);
+        });
+        Modal.open('Export Project', wrap);
+    },
+
+    openTemplatesModal() {
+        const wrap = document.createElement('div');
+        wrap.className = 'template-grid';
+        TEMPLATES.forEach(tpl => {
+            const card = document.createElement('button');
+            card.className = 'template-card';
+            card.innerHTML = `<strong>${escapeAttr(tpl.name)}</strong><span>${escapeAttr(tpl.desc)}</span>`;
+            card.addEventListener('click', () => {
+                this.applyTemplate(tpl.id);
+                Modal.close();
+            });
+            wrap.appendChild(card);
+        });
+        Modal.open('Starter Templates', wrap);
+    },
+
+    applyTemplate(id) {
+        const tpl = TEMPLATES.find(t => t.id === id);
+        if (!tpl) return;
+        this.vdom.root = new ASTNode('body', 'eta-root');
+        tpl.build(this.vdom);
+        History.commit('template:' + id);
+        this.select(null);
+        this.vdom.notify('template');
+        Toast.show(`Loaded "${tpl.name}" template`);
+    },
+
+    openHelpModal() {
+        const rows = [
+            ['Ctrl+Z / Ctrl+Shift+Z', 'Undo / Redo'],
+            ['Ctrl+1 / Ctrl+2 / Ctrl+3', 'Design / Split / Code view'],
+            ['Ctrl+D', 'Duplicate selected node'],
+            ['Ctrl+S', 'Copy share link'],
+            ['Delete / Backspace', 'Delete selected node'],
+            ['Double-click', 'Inline edit text on canvas'],
+            ['Esc', 'Deselect or close modal'],
+            ['?', 'Open this shortcuts sheet']
+        ];
+        const html = `<table class="shortcut-table">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`;
+        Modal.open('Keyboard Shortcuts', html);
     },
 
     previewTab() {
@@ -989,8 +1291,150 @@ const App = {
     }
 };
 
-function escapeAttr(text) {
-    return String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
+/* ---------- starter templates ---------- */
+const TEMPLATES = [
+    {
+        id: 'landing',
+        name: 'Landing Page',
+        desc: 'Hero section, CTA buttons, and a 3-card feature row.',
+        build(vdom) {
+            vdom.title = 'EtaWeb — Landing';
+            App.seedDemo();
+        }
+    },
+    {
+        id: 'links',
+        name: 'Link in Bio',
+        desc: 'Centered profile header with stacked action links.',
+        build(vdom) {
+            vdom.title = 'Links — EtaWeb';
+            const r = vdom.root;
+            r.styles = {
+                display: 'flex', 'flex-direction': 'column', 'align-items': 'center',
+                gap: '14px', padding: '48px 20px', 'min-height': '100vh',
+                background: '#181818', color: '#e8e8e8', 'font-family': "'Victor Mono', monospace"
+            };
+            const col = new ASTNode('section');
+            col.styles = { display: 'flex', 'flex-direction': 'column', 'align-items': 'center', gap: '12px', width: '100%', 'max-width': '420px' };
+            const tag = new ASTNode('span');
+            tag.text = '@vedant';
+            tag.styles = { padding: '3px 10px', background: '#1e3a5f', color: '#60a5fa', 'font-size': '12px' };
+            const h1 = new ASTNode('h1');
+            h1.text = 'Building tiny tools';
+            h1.styles = { margin: '0', 'font-size': '26px', 'text-align': 'center' };
+            const bio = new ASTNode('p');
+            bio.text = 'Zero-server experiments, compilers, and weird side projects.';
+            bio.styles = { margin: '0 0 8px', color: '#9a9a9a', 'text-align': 'center', 'line-height': '1.5' };
+            col.children.push(tag, h1, bio);
+
+            ['GitHub', 'Latest Project', 'Read Notes', 'Say Hi'].forEach(label => {
+                const a = new ASTNode('a');
+                a.text = label;
+                a.attrs.href = '#';
+                a.styles = {
+                    display: 'block', width: '100%', padding: '12px 16px',
+                    background: '#222222', border: '1px solid #3a3a3a', color: '#e8e8e8',
+                    'text-decoration': 'none', 'text-align': 'center'
+                };
+                col.children.push(a);
+            });
+            r.children.push(col);
+        }
+    },
+    {
+        id: 'portfolio',
+        name: 'Portfolio',
+        desc: 'Navbar, intro block, and a 2-column CSS grid of projects.',
+        build(vdom) {
+            vdom.title = 'Portfolio — EtaWeb';
+            const r = vdom.root;
+            r.styles = {
+                display: 'flex', 'flex-direction': 'column', gap: '24px',
+                padding: '24px', 'min-height': '100vh',
+                background: '#181818', color: '#e8e8e8', 'font-family': "'Crystal', system-ui, sans-serif"
+            };
+            const header = makeNode('header');
+            const intro = new ASTNode('section');
+            intro.styles = { display: 'flex', 'flex-direction': 'column', gap: '8px', padding: '24px', background: '#222222' };
+            const h1 = new ASTNode('h1');
+            h1.text = 'Selected Work';
+            h1.styles = { margin: '0', 'font-size': '34px', color: '#60a5fa' };
+            const p = new ASTNode('p');
+            p.text = 'Interfaces and developer tools built from first principles.';
+            p.styles = { margin: '0', color: '#9a9a9a' };
+            intro.children.push(h1, p);
+
+            const grid = makeNode('grid');
+            grid.styles.padding = '0';
+            [['EtaWeb', 'Deterministic AST visual compiler.'], ['Axiom', 'Concept dependency debugger.'], ['Lifeline', 'Local-first cashflow engine.'], ['VoxLuxe', 'Browser mic-to-speaker toy.']].forEach(([title, desc]) => {
+                const card = makeNode('card');
+                card.children[0].text = title;
+                card.children[1].text = desc;
+                grid.children.push(card);
+            });
+            r.children.push(header, intro, grid, makeNode('footer'));
+        }
+    },
+    {
+        id: 'pricing',
+        name: 'Pricing Table',
+        desc: 'Three-column tier comparison with highlighted primary plan.',
+        build(vdom) {
+            vdom.title = 'Pricing — EtaWeb';
+            const r = vdom.root;
+            r.styles = {
+                display: 'flex', 'flex-direction': 'column', 'align-items': 'center',
+                gap: '24px', padding: '40px 24px', 'min-height': '100vh',
+                background: '#181818', color: '#e8e8e8', 'font-family': "'Crystal', system-ui, sans-serif"
+            };
+            const h1 = new ASTNode('h1');
+            h1.text = 'Simple Pricing';
+            h1.styles = { margin: '0', 'font-size': '32px' };
+            const row = new ASTNode('section');
+            row.styles = { display: 'flex', 'flex-direction': 'row', gap: '16px', width: '100%', 'max-width': '900px' };
+
+            [
+                ['Hobby', '$0', 'Local storage + shareable links', false],
+                ['Pro', '$12', 'Everything + React JSX export', true],
+                ['Team', '$39', 'Shared presets + custom tags', false]
+            ].forEach(([tier, price, desc, featured]) => {
+                const card = new ASTNode('div');
+                card.styles = {
+                    flex: '1', display: 'flex', 'flex-direction': 'column', gap: '10px',
+                    padding: '24px', background: '#222222',
+                    border: featured ? '1px solid #3b82f6' : '1px solid #3a3a3a'
+                };
+                const h3 = new ASTNode('h3');
+                h3.text = tier;
+                h3.styles = { margin: '0', color: featured ? '#60a5fa' : '#e8e8e8' };
+                const pr = new ASTNode('p');
+                pr.text = price;
+                pr.styles = { margin: '0', 'font-size': '28px', 'font-weight': '700', color: '#ffffff' };
+                const d = new ASTNode('p');
+                d.text = desc;
+                d.styles = { margin: '0', color: '#9a9a9a' };
+                const btn = new ASTNode('button');
+                btn.text = 'Choose ' + tier;
+                btn.styles = defaultStylesFor('button');
+                card.children.push(h3, pr, d, btn);
+                row.children.push(card);
+            });
+            r.children.push(h1, row);
+        }
+    },
+    {
+        id: 'blank',
+        name: 'Blank Canvas',
+        desc: 'Clean slate — just an empty flex-column body.',
+        build(vdom) {
+            vdom.title = 'Untitled — EtaWeb';
+            vdom.root.styles = {
+                display: 'flex', 'flex-direction': 'column', gap: '16px',
+                padding: '24px', 'min-height': '100vh',
+                background: '#181818', color: '#e8e8e8', 'font-family': "'Crystal', system-ui, sans-serif"
+            };
+        }
+    }
+];
 
 window.addEventListener('DOMContentLoaded', () => App.init());
