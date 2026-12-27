@@ -4,9 +4,7 @@
 
 ![EtaWeb Demo](assets/demo-sync.gif)
 
----
-
-hey. i'm vedant.
+Hiya STRANGER!
 
 i originally built EtaWeb (v1) as a tiny HTML/CSS/JS sandbox that compressed whatever you typed into a data-URL so you could publish a page for free without touching a backend.
 
